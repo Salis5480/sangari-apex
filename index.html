@@ -74,7 +74,8 @@ input,select,textarea{width:100%;padding:14px;font-size:1rem;border-radius:6px;b
 </section>
 
 <section id="request"><h2>Request a design</h2>
-<form data-title="New design request">
+<form data-title="New design request" name="design-request" method="POST" action="/" data-netlify="true" netlify-honeypot="bot-field" enctype="multipart/form-data">
+<input type="hidden" name="form-name" value="design-request"><p hidden><input name="bot-field"></p>
 <label>Full name<input name="Name" required></label>
 <label>Phone<input name="Phone" type="tel" required></label>
 <label>WhatsApp<input name="WhatsApp" type="tel" required></label>
@@ -92,7 +93,8 @@ input,select,textarea{width:100%;padding:14px;font-size:1rem;border-radius:6px;b
 </form></section>
 
 <section id="book"><h2>Book a consultation</h2>
-<form data-title="New consultation booking">
+<form data-title="New consultation booking" name="consultation" method="POST" action="/" data-netlify="true" netlify-honeypot="bot-field" enctype="multipart/form-data">
+<input type="hidden" name="form-name" value="consultation"><p hidden><input name="bot-field"></p>
 <label>Full name<input name="Name" required></label>
 <label>Phone<input name="Phone" type="tel" required></label>
 <label>Date<input name="Date" type="date" required></label>
@@ -137,21 +139,19 @@ function show(c){
 ['All','Bungalow','Duplex','Plaza','Interior','Completed','Ongoing'].forEach(c=>{const b=document.createElement('button');b.textContent=c;b.onclick=()=>show(c);$('#tabs').append(b)});
 show('All');
 
-// Forms: email through formsubmit.co (free), then WhatsApp
+// Forms: saved by Netlify; the client stays on the website
 document.querySelectorAll('form').forEach(f=>{
- f.action='https://formsubmit.co/sangariapexdesignconcepts@gmail.com';
- f.method='POST';f.enctype='multipart/form-data';f.target='mailbox';
- f.insertAdjacentHTML('afterbegin',`<input type="hidden" name="_subject" value="${f.dataset.title}"><input type="hidden" name="_captcha" value="false">`);
- f.addEventListener('submit',e=>{
-  const msg=f.querySelector('.msg'),file=f.querySelector('[type=file]')?.files[0];
-  if(file&&file.size>5e6){e.preventDefault();msg.textContent='Your file is too big. Choose one under 5 MB.';return}
-  if(!navigator.onLine){e.preventDefault();msg.textContent='No internet. Connect and try again.';return}
-  let t=f.dataset.title+'\n';
-  new FormData(f).forEach((v,k)=>{if(k[0]!=='_'&&k!=='attachment'&&v)t+=k+': '+v+'\n'});
-  if(file)t+='I will attach my picture or sketch here.\n';
-  const url='https://wa.me/2348064506667?text='+encodeURIComponent(t);
-  window.open(url,'_blank');
-  msg.innerHTML=`Sending. To finish, press Send in WhatsApp. <a class="btn" href="${url}" target="_blank">Open WhatsApp</a>`;
+ f.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const msg=f.querySelector('.msg'),btn=f.querySelector('button'),file=f.querySelector('[type=file]')?.files[0];
+  if(file&&file.size>5e6){msg.textContent='Your file is too big. Choose one under 5 MB.';return}
+  btn.disabled=true;msg.textContent='Sending...';
+  try{
+   const r=await fetch('/',{method:'POST',body:new FormData(f)});
+   if(!r.ok)throw new Error();
+   f.reset();msg.textContent='Thank you! We have received your request and will contact you soon.';
+  }catch(err){msg.textContent='Not sent. Check your internet and try again, or call +2348064506667.'}
+  btn.disabled=false;
  });
 });
 </script>
